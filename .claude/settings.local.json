@@ -37,7 +37,10 @@
       "Bash(/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe -Command \"Select-String -Path 'C:\\\\Users\\\\fabah\\\\Desktop\\\\Fatima_mixx\\\\Dash_mixx_marchand\\\\Dash_Mixx_Marchand\\\\.claude\\\\worktrees\\\\nice-haslett-bc958f\\\\dashboard\\\\views.py' -Pattern 'loading|cache.ready|start_background_fetch|is_cache_ready|api_cache_status' | Select-Object -First 40 | Format-Table LineNumber, Line -AutoSize -Wrap\")",
       "Bash(/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe -Command \"Get-ChildItem -Path 'C:\\\\Users\\\\fabah\\\\Desktop\\\\Fatima_mixx\\\\Dash_mixx_marchand\\\\Dash_Mixx_Marchand\\\\dashboard\\\\management\\\\commands' | Select-Object Name\")",
       "Bash(python manage.py import_sheet --credentials acces_projet.txt)",
-      "Bash(pip install *)"
+      "Bash(pip install *)",
+      "Bash(git remote *)",
+      "Bash(git push *)",
+      "Bash(python -c ' *)"
     ]
   }
 }

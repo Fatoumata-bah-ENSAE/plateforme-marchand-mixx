@@ -1,14 +1,16 @@
 """
 Service KoBoToolbox — Formulaire 1 : DEMANDE CRÉATION MARCHAND
 
-Particularité : le formulaire a 8 versions et les champs sont renvoyés
-soit à plat (anciennes versions), soit préfixés par leur groupe
-(version déployée à partir de 2026-04-15).
+Particularité : le formulaire a plusieurs versions et les champs sont renvoyés
+soit à plat (anciennes versions), soit préfixés par leur groupe.
 
-Le normalizer tente les deux variantes pour chaque champ et unifie le
-libellé de l'équipe :
-    - ancien format : equipes = "1" (Mixx) / "2" (Top Image)
-    - nouveau format : identification_agent/agent_equipe = "Mixx"
+Évolutions de structure :
+    v1-v8  (avant 2026-04-15) : champs plats, equipes = "1"/"2"
+    v9+    (2026-04-15+)      : identification_agent/agent_equipe = "Mixx"/"Top Image"
+    vN+    (nouveau formulaire awzGmhy3jLKx8VQuWZs4CL) :
+              - pieces_jointes_1..6 → groupe pieces_jointes/pieces_jointes_*
+              - photo               → contact_localisation/photo
+              - agent_numero        → nouveau calculate dans identification_agent
 """
 import logging
 import threading
@@ -223,7 +225,8 @@ def _normalize_one(sub):
 
     return {
         'num_marchand_pull': str(_pick(sub, 'numero_marchand', 'infos_marchand/numero_marchand') or '').strip(),
-        'num_agent':         str(_pick(sub, 'numero_agent', 'identification_agent/numero_agent') or ''),
+        'num_agent':         str(_pick(sub, 'numero_agent', 'identification_agent/numero_agent',
+                                            'agent_numero', 'identification_agent/agent_numero') or ''),
         'agent_nom_prenom':  str(_pick(sub, 'agent_nom_prenom', 'identification_agent/agent_nom_prenom', 'nom_opener') or ''),
         'agent_id':          str(_pick(sub, 'agent_id_synthetique', 'identification_agent/agent_id_synthetique') or ''),
         'equipe':            _unify_equipe(sub),

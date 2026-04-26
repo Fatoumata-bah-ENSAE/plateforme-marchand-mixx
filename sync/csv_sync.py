@@ -24,6 +24,11 @@ CSV_COLUMNS = [
 
 # ── Décodage des listes de choix Form 1 ──────────────────────
 EQUIPE_MAP = {'1': 'Mixx', '2': 'Top Image'}
+EQUIPE_NORMALIZE = {
+    'mixx': 'Mixx', 'MIXX': 'Mixx', 'Mixx': 'Mixx',
+    'top image': 'Top Image', 'TOP IMAGE': 'Top Image',
+    'Top image': 'Top Image', 'Top Image': 'Top Image',
+}
 TYPE_STRUCTURE_MAP = {
     '1': 'SUPER MARCHE', '2': 'PHARMACIE',
     '3': 'RESTAURANT',   '4': 'COMMERCE',
@@ -44,9 +49,28 @@ def _headers():
     }
 
 
+def _pick(sub, *keys):
+    for k in keys:
+        v = sub.get(k)
+        if v not in (None, ''):
+            return v
+    return ''
+
+
+def _resolve_equipe(sub):
+    raw = _pick(sub, 'agent_equipe', 'identification_agent/agent_equipe')
+    if raw:
+        s = str(raw).strip()
+        return EQUIPE_NORMALIZE.get(s, EQUIPE_NORMALIZE.get(s.lower(), s))
+    code = _pick(sub, 'equipes', 'infos_marchand/equipes')
+    if code:
+        return EQUIPE_MAP.get(str(code).strip(), '')
+    return ''
+
+
 def _decode_gps(sub):
     """Extrait lat/lng depuis 'coordonnee_gps' (format : 'lat lng alt acc') ou '_geolocation'."""
-    raw = sub.get('coordonnee_gps', '')
+    raw = _pick(sub, 'coordonnee_gps', 'contact_localisation/coordonnee_gps')
     if raw:
         parts = str(raw).split()
         if len(parts) >= 2:
@@ -99,7 +123,7 @@ def _deduplicate_submissions(submissions):
     seen = set()
     result = []
     for sub in submissions:
-        num = str(sub.get('numero_marchand') or '').strip()
+        num = str(_pick(sub, 'numero_marchand', 'infos_marchand/numero_marchand') or '').strip()
         if num:
             if num in seen:
                 continue
@@ -122,25 +146,30 @@ def build_csv_content(submissions):
     for sub in submissions:
         lat, lng = _decode_gps(sub)
 
-        region_raw = sub.get('filtre_regions', '') or ''
-        region = REGION_MAP.get(region_raw.lower(), region_raw.title() if region_raw else '')
+        region_raw = str(_pick(sub, 'filtre_regions', 'contact_localisation/filtre_regions') or '').lower()
+        region = REGION_MAP.get(region_raw, region_raw.title() if region_raw else '')
 
-        dept_raw = sub.get('fitre_departs', '') or ''
+        dept_raw = str(_pick(sub, 'fitre_departs', 'contact_localisation/fitre_departs') or '')
         departement = dept_raw.replace('_', ' ').title() if dept_raw else ''
 
+        type_raw   = str(_pick(sub, 'type_structure',  'infos_marchand/type_structure')  or '')
+        profil_raw = str(_pick(sub, 'profil_marchand', 'infos_marchand/profil_marchand') or '')
+
         row = {
-            'num_marchand_pull':       str(sub.get('numero_marchand', '') or ''),
-            'equipe':                  EQUIPE_MAP.get(str(sub.get('equipes', '')), str(sub.get('equipes', '') or '')),
-            'num_opener':              str(sub.get('numero_opener', '') or ''),
-            'nom_structure_marchand':  str(sub.get('nom_structure', '') or ''),
-            'type_structure_marchand': TYPE_STRUCTURE_MAP.get(str(sub.get('type_structure', '')), str(sub.get('type_structure', '') or '')),
-            'profil_marchand':         PROFIL_MAP.get(str(sub.get('profil_marchand', '')), str(sub.get('profil_marchand', '') or '')),
+            'num_marchand_pull':       str(_pick(sub, 'numero_marchand', 'infos_marchand/numero_marchand') or ''),
+            'equipe':                  _resolve_equipe(sub),
+            'num_opener':              str(_pick(sub, 'numero_opener', 'agent_numero',
+                                                 'identification_agent/agent_numero',
+                                                 'numero_agent', 'identification_agent/numero_agent') or ''),
+            'nom_structure_marchand':  str(_pick(sub, 'nom_structure', 'infos_marchand/nom_structure') or ''),
+            'type_structure_marchand': TYPE_STRUCTURE_MAP.get(type_raw, type_raw),
+            'profil_marchand':         PROFIL_MAP.get(profil_raw, profil_raw),
             'region':                  region,
             'departement':             departement,
-            'adresse':                 str(sub.get('adresse', '') or ''),
+            'adresse':                 str(_pick(sub, 'adresse', 'contact_localisation/adresse') or ''),
             'latitude':                str(lat) if lat is not None else '',
             'longitude':               str(lng) if lng is not None else '',
-            'cni_passeport':           str(sub.get('numero_cni', '') or ''),
+            'cni_passeport':           str(_pick(sub, 'numero_cni', 'infos_marchand/numero_cni') or ''),
             'date_remontee_marchand':  (sub.get('_submission_time', '') or '')[:10],
         }
         writer.writerow([row[col] for col in CSV_COLUMNS])
